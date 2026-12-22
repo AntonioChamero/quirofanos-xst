@@ -42,6 +42,30 @@ table.cols{margin:0;width:100%;table-layout:fixed;font-size:11px}table.cols td,t
 .chip.foco{animation:foco .5s ease-in-out 5!important;z-index:6;outline:3px solid #e03131!important}
 #chg{display:none;align-items:center;gap:6px;background:#fff3bf;border:1px solid #f5b800;border-radius:8px;padding:4px 8px;font-size:13px}
 #chg.on{display:inline-flex}#chg button{padding:3px 8px}
+@media(max-width:800px){
+body{font-size:15px}
+header{position:static;padding:10px 12px;gap:8px}
+h1{font-size:16px;width:100%;margin:0}
+#prev,#next{padding:10px 16px;font-size:16px}
+#prev,#next{order:1}.wk{flex:1;min-width:0;order:1;white-space:nowrap;font-size:15px}
+header select{order:2;flex:1 1 45%;min-width:0;padding:10px 8px}#chg,#src{order:3}#vw{flex-basis:100%}
+#chg{width:100%;flex-wrap:wrap}#chg button{padding:8px 10px}
+.sp{display:none}#src{width:100%}
+main{padding:10px 10px 24px}
+.grid{grid-template-columns:1fr!important;gap:6px}
+.grid>div:empty{display:none}
+.gh{display:none}
+.day{position:sticky;top:0;z-index:4;background:var(--bg);padding:12px 4px 4px;font-size:16px;border-bottom:2px solid var(--line)}
+.cell{padding:8px 10px}
+.cell[data-c]::before{content:attr(data-c);display:block;margin:-8px -10px 6px;padding:4px 10px;background:var(--cc);color:#fff;font-weight:600;font-size:13px;border-radius:7px 7px 0 0}
+.cell.hol{min-height:0;padding:8px 10px;justify-content:flex-start;gap:6px}.cell.hol[data-c]::before{content:attr(data-c)":";display:inline;margin:0;padding:0;background:none;color:var(--cc);font-weight:600;font-size:13px}
+.row{margin:4px 0}.row b{width:26px;font-size:12px}
+.chip{font-size:14px;padding:4px 9px;white-space:normal}
+table.cols{font-size:12px}table.cols .chip{font-size:12px;padding:6px 0}
+.chip.chg::after{font-size:9px}
+.stats{gap:10px;font-size:13px}
+table{font-size:12px}details{overflow-x:auto}
+}
 </style></head><body>
 <header><h1>Quiròfans XST <small>· 2027</small></h1>
 <button id="prev">◀</button><span class="wk" id="wk"></span><button id="next">▶</button>
@@ -71,29 +95,37 @@ function norm(s){
   return{k:'a',e:b,m:[...new Set(m)],raw:s};
 }
 let D=[],days=[],weeks=[],CH={};
-const SEEN_KEY='xst_visto_v1';
+const SEEN_KEY='xst_visto_v2',DIAS=3;
+// Enlace CSV de la pestaña "Cambios" (publicada). Si queda vacío, no se muestran cambios.
+const CAMBIOS_URL=(new URLSearchParams(location.search).get('cambios'))||'https://docs.google.com/spreadsheets/d/e/2PACX-1vR74icbL3a-XiM5d5E-7bfkjMsYn179qBvixaX6VlDI6f-fjGC_zBfJsHmm4rEEOlhteY-Qgcd0gr_A/pub?gid=1187466429&single=true&output=csv';
 const sig=n=>n.k==='closed'?'cerrado':n.k==='free'?'':(n.e+' '+[...n.m].sort().join(' ')).trim();
 const mkey=o=>o.f+'|'+o.c+'|'+o.t+'|'+o.q;
 function snapshot(rows){const m={};rows.forEach(o=>{m[mkey(o)]=sig(o.n)});return m}
-function detectar(rows){
-  let prev=null;try{prev=JSON.parse(localStorage.getItem(SEEN_KEY)||'null')}catch(e){}
-  const now=snapshot(rows);
-  if(!prev||!prev.d){try{localStorage.setItem(SEEN_KEY,JSON.stringify({d:now,t:Date.now()}))}catch(e){};CH={};return}
-  CH={};rows.forEach(o=>{const k=mkey(o),a=prev.d[k]===undefined?'':prev.d[k],b=now[k];if(a!==b)CH[k]={antes:a,ahora:b,f:o.f,c:o.c,t:o.t,q:o.q}});
+function vistos(){try{return JSON.parse(localStorage.getItem(SEEN_KEY)||'{}')||{}}catch(e){return {}}}
+function guardaVistos(v){try{localStorage.setItem(SEEN_KEY,JSON.stringify(v))}catch(e){}}
+function fromLog(R){
+  const out=[];for(const r of R){const ts=+r[0];if(!ts||!r[2])continue;
+    out.push({ts,f:(r[2]||'').trim(),c:(r[3]||'').trim(),t:(r[4]||'').trim(),q:+String(r[5]||'').replace(/\D/g,''),antes:(r[6]||'').trim(),ahora:(r[7]||'').trim()})}
+  return out;
+}
+// Cambios = entradas del registro de la hoja de los últimos DIAS días, menos los que este navegador ya ha marcado como vistos
+function detectar(rows,LOG){
+  CH={};if(!LOG)return;
+  const now=snapshot(rows),lim=Date.now()-DIAS*864e5,g={},V=vistos();
+  LOG.filter(x=>x.ts>=lim).sort((a,b)=>a.ts-b.ts).forEach(x=>{x.k=mkey(x);const e=g[x.k];if(!e)g[x.k]={antes:x.antes,ts:x.ts,f:x.f,c:x.c,t:x.t,q:x.q};else e.ts=x.ts});
+  Object.keys(g).forEach(k=>{const e=g[k];if(now[k]===undefined)return;e.ahora=now[k];if(e.antes===e.ahora)return;if((V[k]||0)>=e.ts)return;CH[k]=e});
+  const V2={};Object.keys(V).forEach(k=>{if(g[k])V2[k]=V[k]});guardaVistos(V2);
 }
 function pintaCambios(){
   const ks=Object.keys(CH),n=ks.length;
   document.getElementById('chg').classList.toggle('on',n>0);
   document.getElementById('chgn').textContent=n===1?'1 canvi':n+' canvis';
 }
-document.getElementById('chgok').onclick=()=>{try{localStorage.setItem(SEEN_KEY,JSON.stringify({d:snapshot(D),t:Date.now()}))}catch(e){};CH={};CI=-1;document.getElementById('chgmsg').style.display='none';pintaCambios();render()};
+document.getElementById('chgok').onclick=()=>{const V=vistos();Object.keys(CH).forEach(k=>{V[k]=CH[k].ts});guardaVistos(V);CH={};CI=-1;document.getElementById('chgmsg').style.display='none';pintaCambios();render()};
 var CI=-1;
 function ack(k){
   if(!CH[k])return;
-  let st=null;try{st=JSON.parse(localStorage.getItem(SEEN_KEY)||'null')}catch(x){}
-  if(!st||!st.d)st={d:{},t:Date.now()};
-  const o=D.find(r=>mkey(r)===k);st.d[k]=o?sig(o.n):'';
-  try{localStorage.setItem(SEEN_KEY,JSON.stringify(st))}catch(x){}
+  const V=vistos();V[k]=CH[k].ts;guardaVistos(V);
   delete CH[k];CI=Math.max(-1,CI-1);pintaCambios();render();
   if(!Object.keys(CH).length)document.getElementById('chgmsg').style.display='none';
 }
@@ -108,7 +140,7 @@ document.getElementById('chgv').onclick=()=>{
   render();
   const fd=DN2[dt.getDay()]+' '+dt.getDate()+' '+MS[dt.getMonth()];
   const m=document.getElementById('chgmsg');
-  m.innerHTML='<b>Canvi '+(CI+1)+' de '+L.length+':</b> '+fd+', '+c.c+' Q'+c.q+' '+(c.t==='M'?'matí':'tarda')+': abans <b>'+tr(c.antes)+'</b>, ara <b>'+tr(c.ahora)+'</b> <button id="chgone">Marcar aquest com a vist</button>';m.style.display='block';document.getElementById('chgone').onclick=()=>{ack(k);if(Object.keys(CH).length)document.getElementById('chgv').click()};
+  m.innerHTML='<b>Canvi '+(CI+1)+' de '+L.length+':</b> '+fd+', '+c.c+' Q'+c.q+' '+(c.t==='M'?'matí':'tarda')+': abans <b>'+tr(c.antes)+'</b>, ara <b>'+tr(c.ahora)+'</b> <span style="color:#6b7280">(canviat el '+new Date(c.ts).toLocaleString('ca-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+')</span> <button id="chgone">Marcar aquest com a vist</button>';m.style.display='block';document.getElementById('chgone').onclick=()=>{ack(k);if(Object.keys(CH).length)document.getElementById('chgv').click()};
   const el=document.querySelector('#g .chip.chg[data-k="'+k+'"]');
   if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('foco');setTimeout(()=>el.classList.remove('foco'),2500)}
 };
@@ -152,14 +184,14 @@ function render(){
     h+=`<div class="day">${DN[i]} ${dd.getDate()}<small>${HOL[key]||''}</small></div>`;
     cs.forEach(c=>{
       const L=D.filter(o=>o.f===key&&o.c===c);
-      if(!L.length){h+=`<div class="cell hol">${HOL[key]&&c==='Vendrell'?'Festiu':'sense dades'}</div>`;return}
+      if(!L.length){h+=`<div class="cell hol" data-c="${c}">${HOL[key]&&c==='Vendrell'?'Festiu':'sense dades'}</div>`;return}
       const CAP={'Vendrell':[3,3],'Llevant':[2,2],'Santa Tecla':[5,5]}[c];
       const row=(t,n)=>{let r='';for(let q=1;q<=n;q++){const o=L.find(x=>x.t===t&&x.q===q)||{f:key,c,q,t,s:'',n:{k:'free',e:'',m:[]}};r+=`<div class="row"><b>${t}${q}</b>${chip(o)}</div>`}return r};
       if($('vw').value==='c'){
         const g=(t,q)=>{const o=L.find(x=>x.t===t&&x.q===q)||{f:key,c,q,t,s:'',n:{k:'free',e:'',m:[]}};return `<td>${chip(o).replace(/<i>Q\d<\/i>/,'')}</td>`};
         const mk=n=>Array.from({length:n},(_,i)=>i+1);
-        h+=`<div class="cell"><table class="cols"><tr><th></th>${mk(Math.max(CAP[0],CAP[1])).map(q=>`<th>Q${q}</th>`).join('')}</tr><tr><th>M</th>${mk(CAP[0]).map(q=>g('M',q)).join('')}</tr><tr><th>T</th>${mk(CAP[1]).map(q=>g('T',q)).join('')}</tr></table></div>`;return}
-      h+=`<div class="cell">${c==='Vendrell'&&false?'':''}${row('M',CAP[0])}<div style="border-top:1px dashed var(--line);margin:3px 0"></div>${row('T',CAP[1])}</div>`;
+        h+=`<div class="cell" data-c="${c}" style="--cc:${CEN[c]}"><table class="cols"><tr><th></th>${mk(Math.max(CAP[0],CAP[1])).map(q=>`<th>Q${q}</th>`).join('')}</tr><tr><th>M</th>${mk(CAP[0]).map(q=>g('M',q)).join('')}</tr><tr><th>T</th>${mk(CAP[1]).map(q=>g('T',q)).join('')}</tr></table></div>`;return}
+      h+=`<div class="cell" data-c="${c}" style="--cc:${CEN[c]}">${c==='Vendrell'&&false?'':''}${row('M',CAP[0])}<div style="border-top:1px dashed var(--line);margin:3px 0"></div>${row('T',CAP[1])}</div>`;
     });
   }
   $('g').style.gridTemplateColumns=`90px repeat(${cs.length},minmax(0,1fr))`;
@@ -178,7 +210,7 @@ function legend(){
 }
 function status(t,ok){const e=$('src');e.textContent=t;e.style.color=ok?'#15803d':'#b45309'}
 // snapshot
-setData(RAW.d.map(o=>({...o,n:norm(o.s)})));legend();render();status('Dades d\'exemple (còpia de gener, sense connexió al full)',false);
+if(window.matchMedia('(max-width:800px)').matches)$('vw').value='f';setData(RAW.d.map(o=>({...o,n:norm(o.s)})));legend();render();status('Dades d\'exemple (còpia de gener, sense connexió al full)',false);
 // live sheet
 function strs(x,o=[]){if(typeof x==='string')o.push(x);else if(x&&typeof x==='object')Object.values(x).forEach(v=>strs(v,o));return o}
 function decode(p){
@@ -214,7 +246,9 @@ async function cargar(){
     const r=await fetch(CSV_URL,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
     const rows=fromTable(csv(await r.text()));
     if(!rows){status('No he pogut interpretar el full: dades d\'exemple',false);return}
-    setData(rows);detectar(rows);pintaCambios();$('legend').innerHTML='';render();status('En viu des del full · actualitzat '+new Date().toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'}),true);
+    let LOG=null;
+    if(!CAMBIOS_URL.startsWith('PEGA_')){try{const r2=await fetch(CAMBIOS_URL,{cache:'no-store'});if(r2.ok)LOG=fromLog(csv(await r2.text()))}catch(e){}}
+    setData(rows);detectar(rows,LOG);pintaCambios();$('legend').innerHTML='';render();status('En viu des del full · actualitzat '+new Date().toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'}),true);
   }catch(e){status('No s\'ha pogut llegir el full ('+e.message+'): dades d\'exemple',false)}
 }
 cargar();setInterval(cargar,60000);
