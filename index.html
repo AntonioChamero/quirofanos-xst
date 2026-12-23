@@ -350,7 +350,7 @@ async function firmaInit(){
   async function envia(d){
     if(!nom.value.trim()){msg.textContent='Escriu el teu nom.';return}
     ok.disabled=no.disabled=true;msg.textContent='Enviant…';
-    let tx='';try{const resp=await fetch(APPS_URL+'?a=firmar&t='+encodeURIComponent(tk)+'&d='+d+'&n='+encodeURIComponent(nom.value)+'&c='+encodeURIComponent(com.value));tx=await resp.text();const r=JSON.parse(tx);
+    let tx='';try{const resp=await fetch(APPS_URL+'?a=firmar&t='+encodeURIComponent(tk)+'&d='+d+'&n='+encodeURIComponent(nom.value)+'&m='+encodeURIComponent(com.value));tx=await resp.text();const r=JSON.parse(tx);
       msg.textContent=r.ok?(d==='ok'?'Confirmat. Gràcies.':'Registrat com a no conforme. Coordinació ho veurà.'):r.error;cargaConf()}catch(e){msg.textContent='No s\'ha pogut enviar ('+e.name+': '+e.message+')'+(tx?' · resposta: '+tx.replace(/<[^>]*>/g,' ').slice(0,200):'')}
     ok.disabled=no.disabled=false;
   }
