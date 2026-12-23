@@ -85,18 +85,44 @@ body.mm #vw,body.mm #esp{display:none}
 #firma input,#firma textarea{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px;font:inherit;border:1px solid #bbc;border-radius:6px}
 #firma button{font:inherit;padding:8px 16px;border:0;border-radius:6px;color:#fff;cursor:pointer;margin-right:8px}
 #firma .bok{background:#2f9e44}#firma .bno{background:#e03131}#firma button:disabled{opacity:.5}
+/* colors per dia de la setmana */
+.dw1{--c:#cfe0ff;--b:#4c6ef5}.dw2{--c:#cdeed2;--b:#2f9e44}.dw3{--c:#ffe9a8;--b:#f59f00}.dw4{--c:#fdd0b8;--b:#e8590c}.dw5{--c:#e3cdf3;--b:#9c36b5}
+table.mes td.d{width:104px}
+table.mes tr[class*=dw]{background:var(--c)}
+table.mes tr[class*=dw] td{background:transparent;border-color:rgba(0,0,0,.12)}
+table.mes tr[class*=dw] td.d{background:var(--c);font-weight:700;border-left:6px solid var(--b)}
+table.mes tr[class*=dw] .chip.free{color:#6b7280}
+table.mes th.sep,table.mes td.sep,table.mes tr[class*=dw] td.sep{border-left:18px solid var(--bg)}
+table.mes tr.fes td.d{font-weight:600}
+table.mes tr.wgap,table.mes tr.wgap td{border:0;background:transparent;padding:0;height:12px}
+.day[class*=dw]{background:var(--c);border-left:6px solid var(--b);padding-left:8px;border-radius:6px}
+.cell[class*=dw]{background:color-mix(in srgb,var(--c) 40%,#fff)}
 @media print{
 @page{size:A4 landscape;margin:8mm}
 body{background:#fff;font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header,#chgmsg,#stats,#notes,details,#chg,#firma{display:none!important}
+header,#chgmsg,#stats,#notes,details,#chg,#firma,.conf{display:none!important}
 main{padding:0;max-width:none}
 #pcab{display:flex;justify-content:space-between;font-size:10px;color:#444;margin-bottom:3px}
 .msec{page-break-after:always;break-after:page;margin:0}.msec:last-child{page-break-after:auto;break-after:auto}
-table.mes{font-size:9px}table.mes th,table.mes td{padding:0 2px;border-color:#999}
-table.mes .chip{font-size:9px;padding:1px 0;animation:none!important}
-.chip.chg{animation:none!important;outline:2px solid #f5b800;outline-offset:-1px}
+/* blanc i negre: reixeta simple */
+table.mes{font-size:10px;border-collapse:collapse}
+table.mes th,table.mes td{border:1px solid #888!important;padding:0 2px}
+table.mes th.cn{background:#000!important;color:#fff!important}
+table.mes thead th{background:#fff!important;color:#000!important;font-weight:800}
+table.mes tr{height:6.2mm}
+table.mes tr.wgap,table.mes tr.wgap td{border:0!important;height:2.5mm}
+table.mes tr[class*=dw]{background:none!important}
+table.mes tr[class*=dw] td{background:none!important}
+table.mes td.d,table.mes tr[class*=dw] td.d{background:#fff!important;color:#000;font-weight:800;border-left:1px solid #888!important;border-right:1.5px solid #000!important}
+table.mes tr.dw1 td.d{background:#d9d9d9!important}
+table.mes tr.fes td{background:#f0f0f0!important;color:#555;border-left:1px solid #888!important}
+table.mes th.sep,table.mes td.sep{border-left:3px solid #000!important}
+table.mes .chip{background:none!important;color:#000!important;border:0;border-radius:0;font-weight:800;font-size:10.5px;padding:0;animation:none!important;outline:0}
+table.mes .chip.closed{background:#e4e4e4!important;color:#444!important;font-weight:400;font-style:italic}
+table.mes .chip.free{color:transparent!important}
+table.mes .chip .mod{background:none!important;color:#000!important;font-weight:400;font-size:9px;padding:0 0 0 2px}
+table.mes .chip.chg{text-decoration:underline;text-decoration-thickness:2px}
 .chip.chg::after,.chip .okb{display:none!important}
-table.mes tr{height:7.6mm}
 }
 </style></head><body>
 <header><h1>Quiròfans XST <small>· 2027</small></h1>
@@ -217,7 +243,7 @@ function barraConf(c,mi){
   const box=(n,st,x)=>`<span class="cb ${st}">${n}: ${x||T[st]}</span>`;
   return `<div class="conf"><b>Confirmació${e.tipus==='CANVI'?' dels canvis':''}:</b>${e.llista&&e.llista.length?e.llista.map(x=>`<span class="cb ${x.e}">${x.s}: ${T[x.e]}${x.d?' (delegat)':''}</span>`).join(''):box('Serveis',sv,e.serveis[1]?e.serveis[0]+'/'+e.serveis[1]+(e.pendents.length?' (falten '+e.pendents.join(', ')+')':''):'—')}${box('Infermeria',e.infermeria,dl(e,'INFERMERIA',e.infermeria))}${box('Anestèsia',e.anestesia,dl(e,'ANESTESIA',e.anestesia))}${box('Coordinació',e.coordinador,dl(e,'COORDINADOR',e.coordinador))}${e.revisar?'<span class="rev">Canvis posteriors: pendent de revisar</span>':''}</div>`;
 }
-const DN=['dl.','dt.','dc.','dj.','dv.'];
+const DN=['dl.','dt.','dc.','dj.','dv.'];const DNF=['Dilluns','Dimarts','Dimecres','Dijous','Divendres'];
 function chip(o){
   const n=o.n;let cls='chip',st='',txt='';
   const ch=o.f&&CH[o.f+'|'+o.c+'|'+o.t+'|'+o.q];if(ch)cls+=' chg';
@@ -236,16 +262,18 @@ function renderMes(){
   let h='';
   cs.forEach(c=>{
     const [nm,nt]=CAPS[c],n=Math.max(nm,nt);
-    h+=`<div class="msec"><div id="pcab" class="pcab2" style="display:none"></div>${barraConf(c,mi)}<table class="mes"><colgroup><col style="width:62px">${'<col>'.repeat(nm+nt)}</colgroup><thead><tr><th class="cn" style="background:${CEN[c]}" colspan="${1+nm+nt}">${c} · ${MN[mi-1]} 2027</th></tr><tr><th></th><th colspan="${nm}">Matí</th><th colspan="${nt}" class="sep">Tarda</th></tr><tr><th></th>${Array.from({length:nm},(_,i)=>`<th>Q${i+1}</th>`).join('')}${Array.from({length:nt},(_,i)=>`<th class="${i===0?'sep':''}">Q${i+1}</th>`).join('')}</tr></thead><tbody>`;
+    h+=`<div class="msec"><div id="pcab" class="pcab2" style="display:none"></div>${barraConf(c,mi)}<table class="mes"><colgroup><col style="width:104px">${'<col>'.repeat(nm+nt)}</colgroup><thead><tr><th class="cn" style="background:${CEN[c]}" colspan="${1+nm+nt}">${c} · ${MN[mi-1]} 2027</th></tr><tr><th></th><th colspan="${nm}">Matí</th><th colspan="${nt}" class="sep">Tarda</th></tr><tr><th></th>${Array.from({length:nm},(_,i)=>`<th>Q${i+1}</th>`).join('')}${Array.from({length:nt},(_,i)=>`<th class="${i===0?'sep':''}">Q${i+1}</th>`).join('')}</tr></thead><tbody>`;
+    let started=false;
     for(let d=1;d<=last;d++){
       const dd=new Date(2027,mi-1,d,12);const dw=dd.getDay();if(dw===0||dw===6)continue;
       const key=dd.toISOString().slice(0,10),L=D.filter(o=>o.f===key&&o.c===c);
-      const lab=`<td class="d">${DN[dw-1]} ${d}</td>`;
+      const lab=`<td class="d">${DNF[dw-1]} ${d}</td>`;
+      if(dw===1&&started)h+=`<tr class="wgap"><td colspan="${1+nm+nt}"></td></tr>`;started=true;
       if(!L.length){h+=`<tr class="fes">${lab}<td colspan="${nm+nt}">${HOL[key]||'sense dades'}</td></tr>`;continue}
       const g=(t,q)=>{const o=L.find(x=>x.t===t&&x.q===q)||{f:key,c,q,t,s:'',n:{k:'free',e:'',m:[]}};return chip(o).replace(/<i>Q\d<\/i>/,'')};
-      h+=`<tr>${lab}${Array.from({length:nm},(_,i)=>`<td>${g('M',i+1)}</td>`).join('')}${Array.from({length:nt},(_,i)=>`<td class="${i===0?'sep':''}">${g('T',i+1)}</td>`).join('')}</tr>`;
+      h+=`<tr class="dw${dw}">${lab}${Array.from({length:nm},(_,i)=>`<td>${g('M',i+1)}</td>`).join('')}${Array.from({length:nt},(_,i)=>`<td class="${i===0?'sep':''}">${g('T',i+1)}</td>`).join('')}</tr>`;
     }
-    h+=`</tbody></table><div class="pie" style="font-size:9px;color:#555">Imprès el ${now} · els torns marcats amb contorn groc s'han modificat els últims dies</div></div>`;
+    h+=`</tbody></table><div class="pie" style="font-size:9px;color:#555">Imprès el ${now} · els torns subratllats (contorn groc a la pantalla) s'han modificat els últims dies</div></div>`;
   });
   $('g').style.gridTemplateColumns='1fr';$('g').style.display='block';$('g').innerHTML=h;
   $('g').querySelectorAll('.pcab2').forEach(e=>e.remove());
@@ -262,17 +290,17 @@ function render(){
   if(cs.length<3)h=`<div style="grid-column:1"></div>`+cs.map(c=>`<div class="gh" style="background:${CEN[c]}">${c}</div>`).join('');
   for(let i=0;i<5;i++){
     const dd=new Date(mon);dd.setDate(mon.getDate()+i);const key=dd.toISOString().slice(0,10);
-    h+=`<div class="day">${DN[i]} ${dd.getDate()}<small>${HOL[key]||''}</small></div>`;
+    h+=`<div class="day dw${i+1}">${DNF[i]} ${dd.getDate()}<small>${HOL[key]||''}</small></div>`;
     cs.forEach(c=>{
       const L=D.filter(o=>o.f===key&&o.c===c);
-      if(!L.length){h+=`<div class="cell hol" data-c="${c}">${HOL[key]&&c==='Vendrell'?'Festiu':'sense dades'}</div>`;return}
+      if(!L.length){h+=`<div class="cell hol dw${i+1}" data-c="${c}">${HOL[key]&&c==='Vendrell'?'Festiu':'sense dades'}</div>`;return}
       const CAP={'Vendrell':[3,3],'Llevant':[2,2],'Santa Tecla':[5,5]}[c];
       const row=(t,n)=>{let r='';for(let q=1;q<=n;q++){const o=L.find(x=>x.t===t&&x.q===q)||{f:key,c,q,t,s:'',n:{k:'free',e:'',m:[]}};r+=`<div class="row"><b>${t}${q}</b>${chip(o)}</div>`}return r};
       if($('vw').value==='c'){
         const g=(t,q)=>{const o=L.find(x=>x.t===t&&x.q===q)||{f:key,c,q,t,s:'',n:{k:'free',e:'',m:[]}};return `<td>${chip(o).replace(/<i>Q\d<\/i>/,'')}</td>`};
         const mk=n=>Array.from({length:n},(_,i)=>i+1);
-        h+=`<div class="cell" data-c="${c}" style="--cc:${CEN[c]}"><table class="cols"><tr><th></th>${mk(Math.max(CAP[0],CAP[1])).map(q=>`<th>Q${q}</th>`).join('')}</tr><tr><th>M</th>${mk(CAP[0]).map(q=>g('M',q)).join('')}</tr><tr><th>T</th>${mk(CAP[1]).map(q=>g('T',q)).join('')}</tr></table></div>`;return}
-      h+=`<div class="cell" data-c="${c}" style="--cc:${CEN[c]}">${c==='Vendrell'&&false?'':''}${row('M',CAP[0])}<div style="border-top:1px dashed var(--line);margin:3px 0"></div>${row('T',CAP[1])}</div>`;
+        h+=`<div class="cell dw${i+1}" data-c="${c}" style="--cc:${CEN[c]}"><table class="cols"><tr><th></th>${mk(Math.max(CAP[0],CAP[1])).map(q=>`<th>Q${q}</th>`).join('')}</tr><tr><th>M</th>${mk(CAP[0]).map(q=>g('M',q)).join('')}</tr><tr><th>T</th>${mk(CAP[1]).map(q=>g('T',q)).join('')}</tr></table></div>`;return}
+      h+=`<div class="cell dw${i+1}" data-c="${c}" style="--cc:${CEN[c]}">${c==='Vendrell'&&false?'':''}${row('M',CAP[0])}<div style="border-top:1px dashed var(--line);margin:3px 0"></div>${row('T',CAP[1])}</div>`;
     });
   }
   $('g').style.gridTemplateColumns=`90px repeat(${cs.length},minmax(0,1fr))`;
