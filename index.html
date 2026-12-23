@@ -344,13 +344,12 @@ async function firmaInit(){
   if(v.caducat){const a=document.createElement('p');a.textContent='Aquest enllaç ha caducat: s\'ha enviat una versió més nova.';F.append(a);return}
   if(v.estat!=='pendent'){const a=document.createElement('p');a.innerHTML='<b></b>';a.firstChild.textContent='Resposta actual: '+v.estat+'. Pots canviar-la mentre la ronda sigui oberta.';F.append(a)}
   if(v.esperant){const a=document.createElement('p');a.textContent='Encara falten confirmacions de la resta. Pots marcar «No conforme», però només podràs confirmar quan hagin confirmat tots.';F.append(a)}
-  const nom=document.createElement('input');nom.placeholder='El teu nom (obligatori)';const com=document.createElement('textarea');com.rows=2;com.placeholder='Comentari (opcional)';
+  const who=document.createElement('p');who.textContent='Confirmes com a: '+v.nom;who.style.fontWeight='600';const com=document.createElement('textarea');com.rows=2;com.placeholder='Comentari (opcional)';
   const ok=document.createElement('button');ok.className='bok';ok.textContent='Confirmo';const no=document.createElement('button');no.className='bno';no.textContent='No conforme';
-  const msg=document.createElement('p');F.append(nom,com,ok,no,msg);
+  const msg=document.createElement('p');F.append(who,com,ok,no,msg);
   async function envia(d){
-    if(!nom.value.trim()){msg.textContent='Escriu el teu nom.';return}
-    ok.disabled=no.disabled=true;msg.textContent='Enviant…';
-    let tx='';try{const resp=await fetch(APPS_URL+'?a=firmar&t='+encodeURIComponent(tk)+'&d='+d+'&n='+encodeURIComponent(nom.value)+'&m='+encodeURIComponent(com.value));tx=await resp.text();const r=JSON.parse(tx);
+        ok.disabled=no.disabled=true;msg.textContent='Enviant…';
+    let tx='';try{const resp=await fetch(APPS_URL+'?a=firmar&t='+encodeURIComponent(tk)+'&d='+d+'&m='+encodeURIComponent(com.value));tx=await resp.text();const r=JSON.parse(tx);
       msg.textContent=r.ok?(d==='ok'?'Confirmat. Gràcies.':'Registrat com a no conforme. Coordinació ho veurà.'):r.error;cargaConf()}catch(e){msg.textContent='No s\'ha pogut enviar ('+e.name+': '+e.message+')'+(tx?' · resposta: '+tx.replace(/<[^>]*>/g,' ').slice(0,200):'')}
     ok.disabled=no.disabled=false;
   }
