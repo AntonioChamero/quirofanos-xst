@@ -214,7 +214,7 @@ function barraConf(c,mi){
   const T={ok:'confirmat',pend:'pendent',no:'no conforme',na:'—'};
   const sv=e.serveis[1]?(e.serveis[0]===e.serveis[1]?'ok':'pend'):'na';
   const box=(n,st,x)=>`<span class="cb ${st}">${n}: ${x||T[st]}</span>`;
-  return `<div class="conf"><b>Confirmació${e.tipus==='CANVI'?' dels canvis':''}:</b>${box('Serveis',sv,e.serveis[1]?e.serveis[0]+'/'+e.serveis[1]+(e.pendents.length?' (falten '+e.pendents.join(', ')+')':''):'—')}${box('Infermeria',e.infermeria)}${box('Anestèsia',e.anestesia)}${box('Coordinació',e.coordinador)}${e.revisar?'<span class="rev">Canvis posteriors: pendent de revisar</span>':''}</div>`;
+  return `<div class="conf"><b>Confirmació${e.tipus==='CANVI'?' dels canvis':''}:</b>${e.llista&&e.llista.length?e.llista.map(x=>`<span class="cb ${x.e}">${x.s}: ${T[x.e]}</span>`).join(''):box('Serveis',sv,e.serveis[1]?e.serveis[0]+'/'+e.serveis[1]+(e.pendents.length?' (falten '+e.pendents.join(', ')+')':''):'—')}${box('Infermeria',e.infermeria)}${box('Anestèsia',e.anestesia)}${box('Coordinació',e.coordinador)}${e.revisar?'<span class="rev">Canvis posteriors: pendent de revisar</span>':''}</div>`;
 }
 const DN=['dl.','dt.','dc.','dj.','dv.'];
 function chip(o){
@@ -346,11 +346,13 @@ async function firmaInit(){
   if(v.esperant){const a=document.createElement('p');a.textContent='Encara falten confirmacions de la resta. Pots marcar «No conforme», però només podràs confirmar quan hagin confirmat tots.';F.append(a)}
   const who=document.createElement('p');who.textContent='Confirmes com a: '+v.nom;who.style.fontWeight='600';const com=document.createElement('textarea');com.rows=2;com.placeholder='Comentari (opcional)';
   const ok=document.createElement('button');ok.className='bok';ok.textContent='Confirmo';const no=document.createElement('button');no.className='bno';no.textContent='No conforme';
-  const msg=document.createElement('p');F.append(who,com,ok,no,msg);
+  const msg=document.createElement('p');const cl=document.createElement('button');cl.textContent='Tanca i torna al calendari';cl.style.background='#556';cl.style.display='none';
+  const tanca=()=>{F.style.display='none';try{history.replaceState(null,'',location.pathname)}catch(e){}};cl.onclick=tanca;
+  F.append(who,com,ok,no,cl,msg);
   async function envia(d){
         ok.disabled=no.disabled=true;msg.textContent='Enviant…';
     let tx='';try{const resp=await fetch(APPS_URL+'?a=firmar&t='+encodeURIComponent(tk)+'&d='+d+'&m='+encodeURIComponent(com.value));tx=await resp.text();const r=JSON.parse(tx);
-      msg.textContent=r.ok?(d==='ok'?'Confirmat. Gràcies.':'Registrat com a no conforme. Coordinació ho veurà.'):r.error;cargaConf()}catch(e){msg.textContent='No s\'ha pogut enviar ('+e.name+': '+e.message+')'+(tx?' · resposta: '+tx.replace(/<[^>]*>/g,' ').slice(0,200):'')}
+      msg.textContent=r.ok?(d==='ok'?'Confirmat. Gràcies.':'Registrat com a no conforme. Coordinació ho veurà.'):r.error;if(r.ok){ok.style.display=no.style.display=com.style.display='none';cl.style.display='inline-block'}cargaConf()}catch(e){msg.textContent='No s\'ha pogut enviar ('+e.name+': '+e.message+')'+(tx?' · resposta: '+tx.replace(/<[^>]*>/g,' ').slice(0,200):'')}
     ok.disabled=no.disabled=false;
   }
   ok.onclick=()=>envia('ok');no.onclick=()=>envia('no');
