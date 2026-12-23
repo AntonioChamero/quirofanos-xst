@@ -207,6 +207,7 @@ const APPS_URL=(new URLSearchParams(location.search).get('apps'))||'https://scri
 let CONF={};
 const CONF_OK=()=>!APPS_URL.startsWith('PEGA_');
 async function cargaConf(){if(!CONF_OK())return;try{const r=await fetch(APPS_URL+'?a=estado');const j=await r.json();if(j.ok){CONF=j.estat||{};if(md==='m')render()}}catch(e){}}
+const dl=(e,rol,st)=>st==='ok'&&(e.delegats||[]).includes(rol)?'confirmat (delegat)':'';
 function barraConf(c,mi){
   if(!CONF_OK())return '';
   const e=CONF[c+'|'+mi];
@@ -214,7 +215,7 @@ function barraConf(c,mi){
   const T={ok:'confirmat',pend:'pendent',no:'no conforme',na:'—'};
   const sv=e.serveis[1]?(e.serveis[0]===e.serveis[1]?'ok':'pend'):'na';
   const box=(n,st,x)=>`<span class="cb ${st}">${n}: ${x||T[st]}</span>`;
-  return `<div class="conf"><b>Confirmació${e.tipus==='CANVI'?' dels canvis':''}:</b>${e.llista&&e.llista.length?e.llista.map(x=>`<span class="cb ${x.e}">${x.s}: ${T[x.e]}</span>`).join(''):box('Serveis',sv,e.serveis[1]?e.serveis[0]+'/'+e.serveis[1]+(e.pendents.length?' (falten '+e.pendents.join(', ')+')':''):'—')}${box('Infermeria',e.infermeria)}${box('Anestèsia',e.anestesia)}${box('Coordinació',e.coordinador)}${e.revisar?'<span class="rev">Canvis posteriors: pendent de revisar</span>':''}</div>`;
+  return `<div class="conf"><b>Confirmació${e.tipus==='CANVI'?' dels canvis':''}:</b>${e.llista&&e.llista.length?e.llista.map(x=>`<span class="cb ${x.e}">${x.s}: ${T[x.e]}${x.d?' (delegat)':''}</span>`).join(''):box('Serveis',sv,e.serveis[1]?e.serveis[0]+'/'+e.serveis[1]+(e.pendents.length?' (falten '+e.pendents.join(', ')+')':''):'—')}${box('Infermeria',e.infermeria,dl(e,'INFERMERIA',e.infermeria))}${box('Anestèsia',e.anestesia,dl(e,'ANESTESIA',e.anestesia))}${box('Coordinació',e.coordinador,dl(e,'COORDINADOR',e.coordinador))}${e.revisar?'<span class="rev">Canvis posteriors: pendent de revisar</span>':''}</div>`;
 }
 const DN=['dl.','dt.','dc.','dj.','dv.'];
 function chip(o){
@@ -344,7 +345,7 @@ async function firmaInit(){
   if(v.caducat){const a=document.createElement('p');a.textContent='Aquest enllaç ha caducat: s\'ha enviat una versió més nova.';F.append(a);return}
   if(v.estat!=='pendent'){const a=document.createElement('p');a.innerHTML='<b></b>';a.firstChild.textContent='Resposta actual: '+v.estat+'. Pots canviar-la mentre la ronda sigui oberta.';F.append(a)}
   if(v.esperant){const a=document.createElement('p');a.textContent='Encara falten confirmacions de la resta. Pots marcar «No conforme», però només podràs confirmar quan hagin confirmat tots.';F.append(a)}
-  const who=document.createElement('p');who.textContent='Confirmes com a: '+v.nom;who.style.fontWeight='600';const com=document.createElement('textarea');com.rows=2;com.placeholder='Comentari (opcional)';
+  const who=document.createElement('p');who.textContent='Confirmes com a: '+v.nom+(v.signant==='DELEGAT'?' (delegat)':' (responsable)');who.style.fontWeight='600';const com=document.createElement('textarea');com.rows=2;com.placeholder='Comentari (opcional)';
   const ok=document.createElement('button');ok.className='bok';ok.textContent='Confirmo';const no=document.createElement('button');no.className='bno';no.textContent='No conforme';
   const msg=document.createElement('p');const cl=document.createElement('button');cl.textContent='Tanca i torna al calendari';cl.style.background='#556';cl.style.display='none';
   const tanca=()=>{F.style.display='none';try{history.replaceState(null,'',location.pathname)}catch(e){}};cl.onclick=tanca;
